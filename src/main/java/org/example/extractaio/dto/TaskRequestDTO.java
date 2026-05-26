@@ -19,5 +19,5 @@ public class TaskRequestDTO {
     private String rawContent;
 
     @NotNull(message = "Debes especificar un tipo de extracción válido (EMAIL, URL, PHONE).")
-    private ExtractionType type; // Spring mapeará automáticamente el String del JSON al Enum
+    private ExtractionType type;
 }

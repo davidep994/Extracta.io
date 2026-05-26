@@ -18,7 +18,7 @@ public class Invoice {
     private String issuerId;
     private String client;
     private String clientId;
-    private String invoiceDate; // Guardado como String temporalmente para hacer match directo
+    private String invoiceDate;
     private String invoiceNumber;
 
     private Double baseAmount;

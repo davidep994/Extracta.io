@@ -11,7 +11,7 @@ public class ValidationErrorResponse {
     private LocalDateTime timestamp;
     private int status;
     private String error;
-    private Map<String, String> fields; // Aquí guardaremos "campo": "mensaje de error"
+    private Map<String, String> fields;
 
     public ValidationErrorResponse(int status, String error, Map<String, String> fields) {
         this.timestamp = LocalDateTime.now();

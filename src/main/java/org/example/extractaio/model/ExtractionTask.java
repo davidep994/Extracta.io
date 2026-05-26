@@ -32,7 +32,7 @@ public class ExtractionTask {
     @Column(nullable = false)
     private ExtractionType type;
 
-    private String status; // e.g., PENDING, PROCESSED, FAILED
+    private String status;
 
     private LocalDateTime createdAt;
 

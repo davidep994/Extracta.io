@@ -50,22 +50,32 @@
     <div id="main-section" class="hidden">
         <div class="card">
             <h2>Nueva Tarea de Extracción</h2>
+
             <div class="form-group">
                 <label>Nombre de la tarea</label>
-                <input type="text" id="task-name" placeholder="Ej: Escáner de emails de soporte">
+                <input type="text" id="task-name" placeholder="Ej: Escaneo Factura Mayo">
             </div>
+
             <div class="form-group">
                 <label>Tipo de Extracción</label>
-                <select id="task-type">
-                    <option value="EMAIL">EMAIL</option>
-                    <option value="URL">URL</option>
-                    <option value="PHONE">PHONE</option>
+                <select id="task-type" onchange="toggleInputFields()">
+                    <option value="INVOICE_AI">FACTURA (Ollama IA PDF)</option>
+                    <option value="EMAIL">EMAIL (Texto Plano)</option>
+                    <option value="URL">URL (Texto Plano)</option>
+                    <option value="PHONE">PHONE (Texto Plano)</option>
                 </select>
             </div>
-            <div class="form-group">
+
+            <div class="form-group" id="pdf-upload-group">
+                <label>Subir Factura en PDF</label>
+                <input type="file" id="task-file" accept="application/pdf">
+            </div>
+
+            <div class="form-group hidden" id="raw-content-group">
                 <label>Contenido en Bruto (Raw Content)</label>
                 <textarea id="task-content" rows="4" placeholder="Pega el bloque de texto aquí..."></textarea>
             </div>
+
             <button onclick="createTask()">Procesar Contenido</button>
         </div>
 
@@ -92,6 +102,22 @@
 <script>
     let jwtToken = "";
 
+    function toggleInputFields() {
+        const type = document.getElementById('task-type').value;
+        const pdfGroup = document.getElementById('pdf-upload-group');
+        const textGroup = document.getElementById('raw-content-group');
+
+        if (type === 'INVOICE_AI') {
+            pdfGroup.classList.remove('hidden');
+            textGroup.classList.add('hidden');
+        } else {
+            pdfGroup.classList.add('hidden');
+            textGroup.classList.remove('hidden');
+        }
+    }
+
+    toggleInputFields();
+
     async function login() {
         const usernameInput = document.getElementById('username').value;
         const passwordInput = document.getElementById('password').value;
@@ -107,7 +133,6 @@
                 const data = await response.json();
                 jwtToken = data.token;
 
-                // Transición de paneles visuales
                 document.getElementById('login-section').classList.add('hidden');
                 document.getElementById('main-section').classList.remove('hidden');
                 document.getElementById('btn-logout').classList.remove('hidden');
@@ -123,68 +148,109 @@
 
     async function loadTasks() {
         try {
-            const response = await fetch('/api/tasks?page=0&size=10', {
+            // 🌟 CORREGIDO: Apunta al @GetMapping de /api/v1/extractions
+            const response = await fetch('/api/v1/extractions', {
                 method: 'GET',
                 headers: { 'Authorization': `Bearer ${jwtToken}` }
             });
 
             if (response.ok) {
-                const pageData = await response.json();
-                const tasks = pageData.content; // Extraemos el array de la paginación
+                const tasks = await response.json();
                 const tbody = document.getElementById('tasks-table-body');
                 tbody.innerHTML = "";
 
-                tasks.forEach(task => {
-                    const badgeClass = task.status === 'COMPLETED' ? 'badge-completed' : 'badge-processing';
-                    const row = `
+                if (Array.isArray(tasks)) {
+                    tasks.forEach(task => {
+                        const row = `
                         <tr>
                             <td>${task.id}</td>
-                            <td><strong>${task.name}</strong></td>
-                            <td><span style="font-family: monospace;">${task.type}</span></td>
-                            <td><span class="badge ${badgeClass}">${task.status}</span></td>
-                            <td style="color: #2c3e50; font-weight: 500;">${task.extractedData || 'Procesando...'}</td>
+                            <td><strong>${task.invoiceNumber || 'S/N'}</strong></td>
+                            <td><span style="font-family: monospace;">${task.issuer || 'Desconocido'}</span></td>
+                            <td><span class="badge badge-completed">COMPLETED</span></td>
+                            <td style="color: #2c3e50; font-weight: 500;">
+                                ${task.client || 'Sin cliente'} -> <strong>${task.totalAmount || 0} ${task.currency || 'EUR'}</strong>
+                            </td>
                         </tr>
                     `;
-                    tbody.innerHTML += row;
-                });
+                        tbody.innerHTML += row;
+                    });
+                }
             }
         } catch (error) {
-            console.error('Error al cargar tareas:', error);
+            console.error('Error al cargar facturas:', error);
         }
     }
 
     async function createTask() {
         const name = document.getElementById('task-name').value;
         const type = document.getElementById('task-type').value;
-        const rawContent = document.getElementById('task-content').value;
 
-        if (!name || !rawContent) {
-            alert('Por favor, rellena todos los campos del formulario.');
+        if (!name) {
+            alert('Por favor, introduce un nombre para la tarea.');
             return;
         }
 
-        try {
-            const response = await fetch('/api/tasks', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${jwtToken}`
-                },
-                body: JSON.stringify({ name, type, rawContent })
-            });
-
-            if (response.ok) {
-                // Limpiamos los campos de texto
-                document.getElementById('task-name').value = "";
-                document.getElementById('task-content').value = "";
-
-                // Recargamos la tabla de inmediato
-                loadTasks();
-            } else {
-                alert('Fallo en las validaciones de la API.');
+        if (type === 'INVOICE_AI') {
+            const fileInput = document.getElementById('task-file');
+            if (fileInput.files.length === 0) {
+                alert('Por favor, selecciona un archivo PDF.');
+                return;
             }
-        } catch (error) {
-            console.error('Error al crear la tarea:', error);
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                // 🌟 CORREGIDO: Añadido el /v1/ intermedio para coincidir con tu @PostMapping de Spring
+                const response = await fetch('/api/v1/extractions/invoice', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${jwtToken}`
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('¡Factura procesada por Ollama con éxito!');
+                    document.getElementById('task-name').value = "";
+                    fileInput.value = "";
+                    loadTasks();
+                } else {
+                    // Si el servidor responde un error real (ej: 500, 403, 415), te dirá el estatus exacto aquí
+                    alert('Error en el servidor al procesar el PDF con Ollama. Código de estado: ' + response.status);
+                }
+            } catch (error) {
+                console.error('Error al subir PDF:', error);
+            }
+
+        } else {
+            const rawContent = document.getElementById('task-content').value;
+            if (!rawContent) {
+                alert('Por favor, rellena el contenido en bruto.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${jwtToken}`
+                    },
+                    body: JSON.stringify({ name, type, rawContent })
+                });
+
+                if (response.ok) {
+                    document.getElementById('task-name').value = "";
+                    document.getElementById('task-content').value = "";
+                    loadTasks();
+                } else {
+                    alert('Fallo en las validaciones de la API.');
+                }
+            } catch (error) {
+                console.error('Error al crear la tarea:', error);
+            }
         }
     }
 

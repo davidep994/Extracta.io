@@ -17,7 +17,6 @@ public class ExtractionController {
 
     private final ExtractionService extractionService;
 
-    // Inyección por constructor
     public ExtractionController(ExtractionService extractionService) {
         this.extractionService = extractionService;
     }
@@ -37,7 +36,6 @@ public class ExtractionController {
         }
 
         try {
-            // ¡Llamada al motor de IA!
             InvoiceResponseRecord result = extractionService.extractInvoiceData(file);
             return ResponseEntity.ok(result);
 
