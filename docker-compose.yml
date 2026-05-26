@@ -1,0 +1,65 @@
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: extractaio-db
+    environment:
+      POSTGRES_DB: extractadb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: rootpassword
+    ports:
+      - "5444:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - extractaio-network
+
+  ollama-container:
+    image: ollama/ollama:latest
+    container_name: extractaio-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - extractaio-network
+
+  ollama-initializer:
+    image: alpine:latest
+    container_name: extractaio-ollama-init
+    depends_on:
+      - ollama-container
+    networks:
+      - extractaio-network
+    entrypoint: [ "sh", "-c" ]
+    command:
+      - |
+        echo "Esperando a que Ollama responda..."
+        while ! nc -z ollama-container 11434; do sleep 1; done
+        echo "¡Ollama online! Descargando modelo llama3..."
+        apk add --no-cache curl
+        curl -X POST http://ollama-container:11434/api/pull -d '{"name": "llama3"}'
+        echo "¡Modelo llama3 listo para usarse!"
+
+  app:
+    build: .
+    container_name: extractaio-app
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/extractadb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - OLLAMA_BASE_URL=http://ollama-container:11434
+    depends_on:
+      - postgres-db
+      - ollama-container
+    networks:
+      - extractaio-network
+
+volumes:
+  postgres_data:
+  ollama_data: 
+
+networks:
+  extractaio-network:
