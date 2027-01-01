@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: extracta-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SPRING_AI_MODEL_CHAT
+        value: none
+      - key: EXTRACTA_DEMO_ENABLED
+        value: "true"
+      - key: EXTRACTA_DEMO_PASSWORD
+        value: extracta-demo-2027
+      - key: OLLAMA_MODEL
+        value: demo-extractor
+      - key: EXTRACTA_CORS_ALLOWED_ORIGINS
+        value: https://extracta.davidepinna.dev

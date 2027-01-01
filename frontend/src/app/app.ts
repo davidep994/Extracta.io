@@ -13,7 +13,12 @@ import { ApiService, AuthResponse, DocumentResponse, ReviewDetail } from './api.
 export class App implements OnInit {
   user: AuthResponse | null = null;
   mode: 'login' | 'register' = 'login';
-  authForm = { companyName: 'Café Limmat GmbH', displayName: 'Davide Pinna', email: '', password: '' };
+  authForm = {
+    companyName: 'Café Limmat GmbH',
+    displayName: 'Davide Pinna',
+    email: window.location.hostname === 'localhost' ? '' : 'demo@extracta.davidepinna.dev',
+    password: window.location.hostname === 'localhost' ? '' : 'extracta-demo-2027'
+  };
   documents: DocumentResponse[] = [];
   selected: ReviewDetail | null = null;
   edit: any = null;

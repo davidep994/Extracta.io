@@ -1,13 +1,14 @@
-# Etapa 1: Compilación y empaquetado
-FROM maven:3.9.6-eclipse-temurin-21-alpine AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn -B -q package -DskipTests
 
-# Etapa 2: Imagen de ejecución ligera
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+RUN addgroup -S extracta && adduser -S extracta -G extracta
 COPY --from=build /app/target/*.jar app.jar
+USER extracta
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]
