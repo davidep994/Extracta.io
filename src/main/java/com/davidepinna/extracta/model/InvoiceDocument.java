@@ -75,6 +75,15 @@ public class InvoiceDocument {
 
     private Instant processedAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by_id")
+    private UserAccount reviewedBy;
+
+    private Instant reviewedAt;
+
+    @Column(length = 1000)
+    private String reviewNote;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
