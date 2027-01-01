@@ -67,6 +67,14 @@ public class InvoiceDocument {
     @Column(name = "attempt_count", nullable = false)
     private int attemptCount;
 
+    @Column(length = 40)
+    private String promptVersion;
+
+    @Column(length = 120)
+    private String modelName;
+
+    private Instant processedAt;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

@@ -17,6 +17,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class ExtractionService {
 
+    public static final String PROMPT_VERSION = "swiss-invoice-v1";
+
     private final ChatModel chatModel;
     private final InvoiceRepository invoiceRepository;
     private final CompanyRepository companyRepository;

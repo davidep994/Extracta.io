@@ -17,6 +17,9 @@ public record DocumentResponse(
         int attemptCount,
         Instant createdAt,
         Instant updatedAt,
+        String promptVersion,
+        String modelName,
+        Instant processedAt,
         boolean duplicate
 ) {
     public static DocumentResponse from(InvoiceDocument document, boolean duplicate) {
@@ -32,6 +35,9 @@ public record DocumentResponse(
                 document.getAttemptCount(),
                 document.getCreatedAt(),
                 document.getUpdatedAt(),
+                document.getPromptVersion(),
+                document.getModelName(),
+                document.getProcessedAt(),
                 duplicate);
     }
 }

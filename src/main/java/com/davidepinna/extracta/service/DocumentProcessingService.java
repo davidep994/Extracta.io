@@ -23,19 +23,22 @@ public class DocumentProcessingService {
     private final ExtractionService extractionService;
     private final AuditService auditService;
     private final SwissInvoiceValidator validator;
+    private final String modelName;
 
     public DocumentProcessingService(InvoiceDocumentRepository documentRepository,
                                      InvoiceDocumentContentRepository contentRepository,
                                      InvoiceRepository invoiceRepository,
                                      ExtractionService extractionService,
                                      AuditService auditService,
-                                     SwissInvoiceValidator validator) {
+                                     SwissInvoiceValidator validator,
+                                     @org.springframework.beans.factory.annotation.Value("${spring.ai.ollama.chat.model:llama3}") String modelName) {
         this.documentRepository = documentRepository;
         this.contentRepository = contentRepository;
         this.invoiceRepository = invoiceRepository;
         this.extractionService = extractionService;
         this.auditService = auditService;
         this.validator = validator;
+        this.modelName = modelName;
     }
 
     @Async("taskExecutor")
@@ -71,6 +74,9 @@ public class DocumentProcessingService {
             }
             var validation = validator.validate(extracted.invoice());
             document.setInvoice(extracted.invoice());
+            document.setPromptVersion(ExtractionService.PROMPT_VERSION);
+            document.setModelName(modelName);
+            document.setProcessedAt(java.time.Instant.now());
             document.setStatus(DocumentStatus.NEEDS_REVIEW);
             document.setErrorMessage(null);
             documentRepository.save(document);
