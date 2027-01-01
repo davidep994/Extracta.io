@@ -64,3 +64,5 @@ pre { white-space: pre-wrap; background: #0f1a2b; border-radius: 12px; padding: 
 }
 
 @media(max-width:640px){.shell{padding:16px 12px 40px}.card{padding:18px}button,input,select{min-height:44px}}
+
+.stats span,.stats small{color:#b6c4d6!important}
