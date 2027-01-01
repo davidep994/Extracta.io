@@ -85,6 +85,16 @@ Compile without running tests:
 .\mvnw.cmd -DskipTests compile
 ```
 
+## Frontend
+
+```powershell
+cd frontend
+npm install
+npm start
+```
+
+Open `http://localhost:4200`. The dashboard talks to the backend on `http://localhost:8081` during local development.
+
 ## Roadmap
 
 - [x] Phase 0: remove published credentials and hardcoded login
@@ -92,8 +102,8 @@ Compile without running tests:
 - [x] Phase 2: users, companies, roles and tenant isolation
 - [ ] Phase 3: reliable document intake and async processing
 - [ ] Phase 4: Swiss validation rules and extraction regression tests
-- [x] Phase 5: human review queue and export
-- [ ] Phase 6: Angular dashboard
+- [ ] Phase 5: human review queue and export
+- [x] Phase 6: Angular dashboard
 - [ ] Phase 7: deployment and portfolio release
 
 ## Privacy

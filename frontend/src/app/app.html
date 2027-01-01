@@ -1,0 +1,159 @@
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">E</div>
+      <div>
+        <strong>Extracta</strong>
+        <span>Swiss Invoice AI Intake</span>
+      </div>
+    </div>
+    <div class="session" *ngIf="user">
+      <span>{{ user.companyName }} · {{ user.displayName }} · {{ user.role }}</span>
+      <button class="ghost" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <p class="notice success" *ngIf="message">{{ message }}</p>
+  <p class="notice error" *ngIf="error">{{ error }}</p>
+
+  <section class="hero" *ngIf="!user">
+    <div>
+      <p class="eyebrow">AI extracts. Rules validate. Humans approve.</p>
+      <h1>Swiss invoices, from PDF to approved export.</h1>
+      <p>Upload a PDF, let local AI extract it, validate MWST and payment details deterministically, then review and export.</p>
+      <div class="badges">
+        <span>Spring AI + Ollama</span><span>QR-IBAN</span><span>MWST 8.1%</span><span>Tenant isolated</span>
+      </div>
+    </div>
+    <form class="card auth" (ngSubmit)="submitAuth()">
+      <div class="tabs">
+        <button type="button" [class.active]="mode === 'login'" (click)="mode = 'login'">Login</button>
+        <button type="button" [class.active]="mode === 'register'" (click)="mode = 'register'">Register company</button>
+      </div>
+      <label *ngIf="mode === 'register'">Company
+        <input [(ngModel)]="authForm.companyName" name="companyName" required>
+      </label>
+      <label *ngIf="mode === 'register'">Your name
+        <input [(ngModel)]="authForm.displayName" name="displayName" required>
+      </label>
+      <label>Email
+        <input [(ngModel)]="authForm.email" name="email" type="email" required>
+      </label>
+      <label>Password
+        <input [(ngModel)]="authForm.password" name="password" type="password" required minlength="10">
+      </label>
+      <button class="primary" [disabled]="loading">{{ loading ? 'Working…' : (mode === 'register' ? 'Create company' : 'Login') }}</button>
+    </form>
+  </section>
+
+  <section *ngIf="user" class="dashboard">
+    <div class="stats">
+      <article><span>Documents</span><strong>{{ documents.length }}</strong></article>
+      <article><span>Needs review</span><strong>{{ count('NEEDS_REVIEW') }}</strong></article>
+      <article><span>Approved</span><strong>{{ count('APPROVED') }}</strong></article>
+      <article><span>Failed</span><strong>{{ count('FAILED') }}</strong></article>
+    </div>
+
+    <div class="actions card">
+      <div>
+        <h2>Upload invoice PDF</h2>
+        <p>Native PDFs up to 10 MB. Duplicates are detected by SHA-256.</p>
+      </div>
+      <label class="upload">
+        {{ loading ? 'Uploading…' : 'Choose PDF' }}
+        <input type="file" accept="application/pdf" (change)="onFile($event)" hidden>
+      </label>
+      <button class="ghost" (click)="loadDocuments()">Refresh</button>
+      <button class="ghost" (click)="downloadCsv()">Export approved CSV</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Documents</h2>
+        <p class="empty" *ngIf="!documents.length">No documents yet. Upload your first Swiss invoice.</p>
+        <article class="document" *ngFor="let doc of documents">
+          <div>
+            <strong>{{ doc.originalFilename }}</strong>
+            <small>#{{ doc.id }} · {{ doc.sizeBytes }} bytes · attempts {{ doc.attemptCount }}</small>
+            <small *ngIf="doc.errorMessage" class="danger">{{ doc.errorMessage }}</small>
+          </div>
+          <span class="status" [attr.data-status]="doc.status">{{ doc.status }}</span>
+          <div class="row-actions">
+            <button class="ghost" *ngIf="doc.invoiceId" (click)="openReview(doc)">Review</button>
+            <button class="ghost" *ngIf="doc.status === 'FAILED' || doc.status === 'UPLOADED'" (click)="retry(doc)">Retry</button>
+            <button class="ghost" *ngIf="doc.status === 'APPROVED'" (click)="downloadJson(doc)">JSON</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="card review" *ngIf="selected && edit">
+        <div class="review-head">
+          <div>
+            <h2>Review {{ selected.originalFilename }}</h2>
+            <span class="status" [attr.data-status]="selected.documentStatus">{{ selected.documentStatus }}</span>
+          </div>
+          <div class="score" *ngIf="selected.validation">
+            <strong>{{ selected.validation.score }}</strong>
+            <span>{{ selected.validation.status }}</span>
+          </div>
+        </div>
+
+        <div class="issues" *ngIf="selected.validation?.issues?.length">
+          <p *ngFor="let issue of selected.validation?.issues">
+            <strong>{{ issue.severity }}</strong> {{ issue.message }}
+          </p>
+        </div>
+
+        <form (ngSubmit)="saveReview()" class="form-grid">
+          <label>Issuer<input [(ngModel)]="edit.issuer" name="issuer"></label>
+          <label>Client<input [(ngModel)]="edit.client" name="client"></label>
+          <label>Invoice number<input [(ngModel)]="edit.invoiceNumber" name="invoiceNumber"></label>
+          <label>Invoice date<input [(ngModel)]="edit.invoiceDate" name="invoiceDate" type="date"></label>
+          <label>Due date<input [(ngModel)]="edit.dueDate" name="dueDate" type="date"></label>
+          <label>Currency<input [(ngModel)]="edit.currency" name="currency"></label>
+          <label>Base<input [(ngModel)]="edit.baseAmount" name="baseAmount" type="number" step="0.01"></label>
+          <label>MWST<input [(ngModel)]="edit.taxAmount" name="taxAmount" type="number" step="0.01"></label>
+          <label>Total<input [(ngModel)]="edit.totalAmount" name="totalAmount" type="number" step="0.01"></label>
+          <label>Payment IBAN<input [(ngModel)]="edit.paymentIban" name="paymentIban"></label>
+          <label>QR-IBAN<input [(ngModel)]="edit.qrIban" name="qrIban"></label>
+          <label>Reference<input [(ngModel)]="edit.paymentReference" name="paymentReference"></label>
+          <label>Reference type
+            <select [(ngModel)]="edit.referenceType" name="referenceType">
+              <option [ngValue]="null">None</option>
+              <option value="NON">NON</option>
+              <option value="QRR">QRR</option>
+              <option value="SCOR">SCOR</option>
+            </select>
+          </label>
+          <div class="lines">
+            <h3>Lines</h3>
+            <div class="line" *ngFor="let line of edit.lines; let i = index">
+              <input [(ngModel)]="line.description" [name]="'desc' + i" aria-label="Description">
+              <input [(ngModel)]="line.price" [name]="'price' + i" type="number" step="0.01" aria-label="Price">
+              <input [(ngModel)]="line.quantity" [name]="'qty' + i" type="number" aria-label="Quantity">
+              <input [(ngModel)]="line.total" [name]="'total' + i" type="number" step="0.01" aria-label="Total">
+            </div>
+          </div>
+          <button class="primary" *ngIf="selected.documentStatus === 'NEEDS_REVIEW'">Save corrections</button>
+        </form>
+
+        <div class="decision" *ngIf="selected.documentStatus === 'NEEDS_REVIEW'">
+          <button class="approve" (click)="approve()">Approve</button>
+          <input [(ngModel)]="rejectReason" placeholder="Rejection reason">
+          <button class="reject" (click)="reject()">Reject</button>
+        </div>
+
+        <details>
+          <summary>Extracted text</summary>
+          <pre>{{ selected.extractedText }}</pre>
+        </details>
+        <details *ngIf="selected.corrections.length">
+          <summary>Correction history</summary>
+          <p *ngFor="let correction of selected.corrections">
+            {{ correction.field }}: {{ correction.oldValue }} → {{ correction.newValue }}
+          </p>
+        </details>
+      </section>
+    </div>
+  </section>
+</main>
