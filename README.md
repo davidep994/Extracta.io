@@ -1,6 +1,6 @@
 # Extracta — Swiss Invoice AI Intake
 
-Extracta receives invoice PDFs, extracts structured data with a local AI model, validates the result with deterministic Swiss business rules and prepares it for human review before export to accounting workflows such as RechnungPilot.
+Extracta receives invoice PDFs, extracts structured data with a local AI model, validates the result with deterministic Swiss business rules and prepares it for human review before export to accounting workflows. Approved invoices can be sent directly to RechnungPilot, where they become idempotent draft invoices.
 
 **AI extracts. Rules validate. Humans approve.**
 
@@ -20,7 +20,8 @@ Extracta receives invoice PDFs, extracts structured data with a local AI model, 
 - Flyway-managed PostgreSQL schema
 - Deterministic Swiss validation with score and persisted issues
 - Human review, tracked corrections, approval and rejection
-- JSON, CSV and RechnungPilot export
+- JSON and CSV export
+- One-click, idempotent send to RechnungPilot for approved invoices
 - Docker, GitHub Actions CI and 17 automated tests
 
 ## Target Architecture
@@ -46,7 +47,7 @@ Deterministic validation
 Human review queue -> correction -> approval
     |
     v
-JSON / CSV export -> RechnungPilot
+JSON / CSV export or direct send -> RechnungPilot draft invoice
 ```
 
 ## Tech Stack
@@ -124,6 +125,18 @@ Demo login is pre-filled. The public demo uses a deterministic demo extractor an
 - [x] Phase 5: human review queue and export
 - [x] Phase 6: Angular dashboard
 - [x] Phase 7: deployment and portfolio release
+
+## RechnungPilot Integration
+
+Approved documents show a **Send to RechnungPilot** action. Extracta logs in to RechnungPilot with service credentials from environment variables and posts the approved invoice to its authenticated import endpoint. RechnungPilot creates the customer when needed and stores the invoice as a draft; repeating the send returns the existing draft instead of creating a duplicate.
+
+Required Extracta environment variables:
+
+```text
+RECHNUNGPILOT_BASE_URL=https://invoices.davidepinna.dev
+RECHNUNGPILOT_EMAIL=<service-account-email>
+RECHNUNGPILOT_PASSWORD=<service-account-password>
+```
 
 ## Privacy
 
