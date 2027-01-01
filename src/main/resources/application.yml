@@ -1,43 +1,43 @@
 server:
-  port: 8081
+  port: ${PORT:8081}
 
 spring:
   application:
     name: extracta-api
 
-  # CONFIGURACIÓN DE POSTGRESQL CON PREFERENCIA A DOCKER
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5444/extractadb}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:rootpassword}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update} # Cambiamos a update por defecto para no borrar datos
-    show-sql: true
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
 
-  # Configuración de Spring AI para Ollama
   ai:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         options:
-          model: llama3
+          model: ${OLLAMA_CHAT_MODEL:llama3}
           temperature: 0.0
 
-  # CONFIGURACIÓN DEL POOL DE HILOS ASÍNCRONOS
   task:
     execution:
       pool:
-        core-size: 5       # Hilos que siempre estarán vivos esperando faena
-        max-size: 10       # Máximo de hilos en paralelo si la cola se llena
-        queue-capacity: 20 # Cuántas tareas se quedan en espera antes de abrir más hilos
+        core-size: 5
+        max-size: 10
+        queue-capacity: 20
       thread-name-prefix: "extracta-async-"
 
-kind: Application
+extracta:
+  demo:
+    username: ${EXTRACTA_DEMO_USERNAME:}
+    password: ${EXTRACTA_DEMO_PASSWORD:}

@@ -1,11 +1,16 @@
 package org.example.extractaio.controller;
 
 import org.example.extractaio.security.JwtUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Map;
 
 @RestController
@@ -13,27 +18,41 @@ import java.util.Map;
 public class AuthController {
 
     private final JwtUtils jwtUtils;
+    private final String demoUsername;
+    private final String demoPassword;
 
-    public AuthController(JwtUtils jwtUtils) {
+    public AuthController(
+            JwtUtils jwtUtils,
+            @Value("${extracta.demo.username:}") String demoUsername,
+            @Value("${extracta.demo.password:}") String demoPassword) {
         this.jwtUtils = jwtUtils;
+        this.demoUsername = demoUsername;
+        this.demoPassword = demoPassword;
     }
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody Map<String, String> credentials) {
-        String username = credentials.get("username");
-        String password = credentials.get("password");
+        String username = credentials.getOrDefault("username", "");
+        String password = credentials.getOrDefault("password", "");
 
-        // Hardcodeamos credenciales básicas para las pruebas iniciales
-        if ("admin".equals(username) && "admin123".equals(password)) {
-            String token = jwtUtils.generateToken(username);
-
-            Map<String, String> response = new HashMap<>();
-            response.put("token", token);
-            return ResponseEntity.ok(response);
+        if (isDemoLoginConfigured()
+                && constantTimeEquals(username, demoUsername)
+                && constantTimeEquals(password, demoPassword)) {
+            return ResponseEntity.ok(Map.of("token", jwtUtils.generateToken(username)));
         }
 
-        Map<String, String> errorResponse = new HashMap<>();
-        errorResponse.put("error", "Credenciales incorrectas");
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("error", "Invalid credentials"));
+    }
+
+    private boolean isDemoLoginConfigured() {
+        return demoUsername != null && !demoUsername.isBlank()
+                && demoPassword != null && !demoPassword.isBlank();
+    }
+
+    private boolean constantTimeEquals(String left, String right) {
+        return MessageDigest.isEqual(
+                left.getBytes(StandardCharsets.UTF_8),
+                right.getBytes(StandardCharsets.UTF_8));
     }
 }
