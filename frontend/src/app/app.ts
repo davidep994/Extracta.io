@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, AuthResponse, DocumentResponse, ReviewDetail } from './api.service';
@@ -27,7 +27,7 @@ export class App implements OnInit {
   error = '';
   loading = false;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.user = this.api.session();
@@ -181,6 +181,25 @@ export class App implements OnInit {
     this.api.exportJson(doc.id).subscribe({
       next: data => this.download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `extracta-${doc.id}.json`),
       error: err => this.error = err.error?.message ?? 'Export failed'
+    });
+  }
+
+  sendToRechnungPilot(doc: DocumentResponse): void {
+    this.loading = true;
+    this.error = '';
+    this.api.sendToRechnungPilot(doc.id).subscribe({
+      next: result => {
+        this.loading = false;
+        this.message = result.replayed
+          ? `Already in RechnungPilot as draft invoice #${result.invoiceId}`
+          : `Sent to RechnungPilot as draft invoice #${result.invoiceId} · CHF ${result.totalGross}`;
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.loading = false;
+        this.error = err.error?.message ?? 'Could not send to RechnungPilot';
+        this.cdr.detectChanges();
+      }
     });
   }
 

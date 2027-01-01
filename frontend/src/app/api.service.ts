@@ -120,6 +120,10 @@ export class ApiService {
     return this.http.get<any>(`${this.baseUrl}/export/documents/${id}.json`, { headers: this.headers() });
   }
 
+  sendToRechnungPilot(id: number): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/export/documents/${id}/send-to-rechnungpilot`, {}, { headers: this.headers() });
+  }
+
   exportCsv(ids: number[]): Observable<Blob> {
     return this.http.post(`${this.baseUrl}/export/documents.csv`, ids, {
       headers: this.headers(),

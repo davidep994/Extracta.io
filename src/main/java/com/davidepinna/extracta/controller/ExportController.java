@@ -2,6 +2,7 @@ package com.davidepinna.extracta.controller;
 
 import com.davidepinna.extracta.dto.InvoiceExport;
 import com.davidepinna.extracta.dto.RechnungPilotExport;
+import com.davidepinna.extracta.dto.RechnungPilotSendResponse;
 import com.davidepinna.extracta.service.ExportService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -33,6 +34,11 @@ public class ExportController {
     @GetMapping("/documents/{documentId}/rechnungpilot")
     public RechnungPilotExport rechnungPilot(@PathVariable Long documentId) {
         return exportService.exportRechnungPilot(documentId);
+    }
+
+    @PostMapping("/documents/{documentId}/send-to-rechnungpilot")
+    public RechnungPilotSendResponse sendToRechnungPilot(@PathVariable Long documentId) {
+        return exportService.sendToRechnungPilot(documentId);
     }
 
     @PostMapping(value = "/documents.csv", consumes = MediaType.APPLICATION_JSON_VALUE, produces = "text/csv")

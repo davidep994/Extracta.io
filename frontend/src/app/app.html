@@ -82,6 +82,7 @@
             <button class="ghost" *ngIf="doc.invoiceId" (click)="openReview(doc)">Review</button>
             <button class="ghost" *ngIf="doc.status === 'FAILED' || doc.status === 'UPLOADED'" (click)="retry(doc)">Retry</button>
             <button class="ghost" *ngIf="doc.status === 'APPROVED'" (click)="downloadJson(doc)">JSON</button>
+            <button class="ghost" *ngIf="doc.status === 'APPROVED'" [disabled]="loading" (click)="sendToRechnungPilot(doc)">Send to RechnungPilot</button>
           </div>
         </article>
       </section>

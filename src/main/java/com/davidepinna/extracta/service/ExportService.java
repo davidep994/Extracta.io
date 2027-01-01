@@ -2,6 +2,7 @@ package com.davidepinna.extracta.service;
 
 import com.davidepinna.extracta.dto.InvoiceExport;
 import com.davidepinna.extracta.dto.RechnungPilotExport;
+import com.davidepinna.extracta.dto.RechnungPilotSendResponse;
 import com.davidepinna.extracta.exception.ConflictException;
 import com.davidepinna.extracta.exception.ResourceNotFoundException;
 import com.davidepinna.extracta.model.DocumentStatus;
@@ -21,15 +22,18 @@ public class ExportService {
     private final UserAccountRepository userAccountRepository;
     private final CurrentUser currentUser;
     private final AuditService auditService;
+    private final RechnungPilotClient rechnungPilotClient;
 
     public ExportService(InvoiceDocumentRepository documentRepository,
                          UserAccountRepository userAccountRepository,
                          CurrentUser currentUser,
-                         AuditService auditService) {
+                         AuditService auditService,
+                         RechnungPilotClient rechnungPilotClient) {
         this.documentRepository = documentRepository;
         this.userAccountRepository = userAccountRepository;
         this.currentUser = currentUser;
         this.auditService = auditService;
+        this.rechnungPilotClient = rechnungPilotClient;
     }
 
     @Transactional
@@ -44,6 +48,16 @@ public class ExportService {
         InvoiceDocument document = requireApproved(documentId);
         audit(document, "DOCUMENT_EXPORTED_RECHNUNGPILOT");
         return RechnungPilotExport.from(document);
+    }
+
+    @Transactional
+    public RechnungPilotSendResponse sendToRechnungPilot(Long documentId) {
+        InvoiceDocument document = requireApproved(documentId);
+        RechnungPilotSendResponse response = rechnungPilotClient.send(RechnungPilotExport.from(document));
+        audit(document, response.replayed()
+                ? "DOCUMENT_SENT_RECHNUNGPILOT_REPLAYED"
+                : "DOCUMENT_SENT_RECHNUNGPILOT");
+        return response;
     }
 
     @Transactional

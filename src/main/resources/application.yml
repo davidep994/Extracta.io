@@ -52,3 +52,7 @@ extracta:
   demo:
     username: ${EXTRACTA_DEMO_USERNAME:}
     password: ${EXTRACTA_DEMO_PASSWORD:}
+  rechnungpilot:
+    base-url: ${RECHNUNGPILOT_BASE_URL:https://invoices.davidepinna.dev}
+    email: ${RECHNUNGPILOT_EMAIL:}
+    password: ${RECHNUNGPILOT_PASSWORD:}
