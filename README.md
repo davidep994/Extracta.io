@@ -6,19 +6,22 @@ Extracta receives invoice PDFs, extracts structured data with a local AI model, 
 
 ![CI](https://github.com/davidep994/Extracta.io/actions/workflows/ci.yml/badge.svg)
 
-> Status: active portfolio upgrade. The original extraction prototype is being rebuilt into a tenant-isolated, test-covered product with Swiss MWST and IBAN validation, a review queue and an Angular dashboard.
+> Status: complete portfolio product, live at https://extracta.davidepinna.dev with tenant isolation, Swiss MWST and IBAN validation, human review and an Angular dashboard.
 
 ## Current Capabilities
 
 - PDF invoice upload and text extraction with PDFBox
 - Structured invoice extraction through Spring AI and Ollama
-- Asynchronous extraction tasks
+- Asynchronous document processing with retry and stuck-document recovery
 - PostgreSQL persistence for invoices and invoice lines
 - Company registration, BCrypt login and JWT with company and role claims
 - Tenant-isolated invoices and extraction tasks
 - Owner/reviewer member management and audit log
 - Flyway-managed PostgreSQL schema
-- Docker Compose for local infrastructure
+- Deterministic Swiss validation with score and persisted issues
+- Human review, tracked corrections, approval and rejection
+- JSON, CSV and RechnungPilot export
+- Docker, GitHub Actions CI and 17 automated tests
 
 ## Target Architecture
 
@@ -55,7 +58,7 @@ JSON / CSV export -> RechnungPilot
 - Spring Data JPA and PostgreSQL
 - Apache PDFBox
 - Docker Compose
-- Angular dashboard planned
+- Angular dashboard
 
 ## Local Development
 
@@ -116,9 +119,9 @@ Demo login is pre-filled. The public demo uses a deterministic demo extractor an
 - [x] Phase 0: remove published credentials and hardcoded login
 - [x] Phase 1: professional foundations, README and CI
 - [x] Phase 2: users, companies, roles and tenant isolation
-- [ ] Phase 3: reliable document intake and async processing
-- [ ] Phase 4: Swiss validation rules and extraction regression tests
-- [ ] Phase 5: human review queue and export
+- [x] Phase 3: reliable document intake and async processing
+- [x] Phase 4: Swiss validation rules and extraction regression tests
+- [x] Phase 5: human review queue and export
 - [x] Phase 6: Angular dashboard
 - [x] Phase 7: deployment and portfolio release
 
