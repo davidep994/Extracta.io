@@ -1,9 +1,25 @@
 package com.davidepinna.extracta.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "invoice_lines")
+@Getter
+@Setter
+@NoArgsConstructor
 public class InvoiceLine {
 
     @Id
@@ -11,40 +27,23 @@ public class InvoiceLine {
     private Long id;
 
     private String description;
-    private Double price;
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal price;
+
     private Integer quantity;
-    private Double total;
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal total;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "invoice_id")
     private Invoice invoice;
 
-    // --- CONSTRUCTORES ---
-    public InvoiceLine() {}
-
-    public InvoiceLine(String description, Double price, Integer quantity, Double total) {
+    public InvoiceLine(String description, BigDecimal price, Integer quantity, BigDecimal total) {
         this.description = description;
         this.price = price;
         this.quantity = quantity;
         this.total = total;
     }
-
-    // --- GETTERS Y SETTERS ---
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
-    public Double getPrice() { return price; }
-    public void setPrice(Double price) { this.price = price; }
-
-    public Integer getQuantity() { return quantity; }
-    public void setQuantity(Integer quantity) { this.quantity = quantity; }
-
-    public Double getTotal() { return total; }
-    public void setTotal(Double total) { this.total = total; }
-
-    public Invoice getInvoice() { return invoice; }
-    public void setInvoice(Invoice invoice) { this.invoice = invoice; }
 }

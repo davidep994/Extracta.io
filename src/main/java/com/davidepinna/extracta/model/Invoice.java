@@ -1,18 +1,41 @@
 package com.davidepinna.extracta.model;
 
-import jakarta.persistence.*;
-import com.davidepinna.extracta.model.InvoiceLine;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "invoices")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Invoice {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    private Company company;
 
     private String issuer;
     private String issuerId;
@@ -21,57 +44,40 @@ public class Invoice {
     private String invoiceDate;
     private String invoiceNumber;
 
-    private Double baseAmount;
-    private Double taxAmount;
-    private Double totalAmount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal baseAmount;
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal taxAmount;
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalAmount;
+
     private String currency;
 
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InvoiceLine> lines = new ArrayList<>();
 
-    // --- CONSTRUCTORES ---
-    public Invoice() {}
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
-    // Método helper para añadir líneas asegurando la bidireccionalidad
+    @Column(nullable = false)
+    private Instant updatedAt;
+
     public void addLine(InvoiceLine line) {
         lines.add(line);
         line.setInvoice(this);
     }
 
-    // --- GETTERS Y SETTERS ---
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt = now;
+    }
 
-    public String getIssuer() { return issuer; }
-    public void setIssuer(String issuer) { this.issuer = issuer; }
-
-    public String getIssuerId() { return issuerId; }
-    public void setIssuerId(String issuerId) { this.issuerId = issuerId; }
-
-    public String getClient() { return client; }
-    public void setClient(String client) { this.client = client; }
-
-    public String getClientId() { return clientId; }
-    public void setClientId(String clientId) { this.clientId = clientId; }
-
-    public String getInvoiceDate() { return invoiceDate; }
-    public void setInvoiceDate(String invoiceDate) { this.invoiceDate = invoiceDate; }
-
-    public String getInvoiceNumber() { return invoiceNumber; }
-    public void setInvoiceNumber(String invoiceNumber) { this.invoiceNumber = invoiceNumber; }
-
-    public Double getBaseAmount() { return baseAmount; }
-    public void setBaseAmount(Double baseAmount) { this.baseAmount = baseAmount; }
-
-    public String getCurrency() { return currency; }
-    public void setCurrency(String currency) { this.currency = currency; }
-
-    public Double getTaxAmount() { return taxAmount; }
-    public void setTaxAmount(Double taxAmount) { this.taxAmount = taxAmount; }
-
-    public Double getTotalAmount() { return totalAmount; }
-    public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }
-
-    public List<InvoiceLine> getLines() { return lines; }
-    public void setLines(List<InvoiceLine> lines) { this.lines = lines; }
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = Instant.now();
+    }
 }

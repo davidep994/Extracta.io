@@ -1,8 +1,10 @@
 package com.davidepinna.extracta.dto;
 
+import java.math.BigDecimal;
+
 public record InvoiceLineRecord(
         String desc,
-        Double price,
+        BigDecimal price,
         Integer qty,
-        Double total
+        BigDecimal total
 ) {}

@@ -1,5 +1,6 @@
 package com.davidepinna.extracta.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record InvoiceResponseRecord(
@@ -10,8 +11,8 @@ public record InvoiceResponseRecord(
         String date,
         String invNum,
         List<InvoiceLineRecord> lines,
-        Double base,
-        Double tax,
-        Double total,
+        BigDecimal base,
+        BigDecimal tax,
+        BigDecimal total,
         String currency
 ) {}
