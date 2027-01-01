@@ -18,6 +18,9 @@ Extracta receives invoice PDFs, extracts structured data with a local AI model, 
 - Tenant-isolated invoices and extraction tasks
 - Owner/reviewer member management and audit log
 - Flyway-managed PostgreSQL schema
+- Tenant-isolated PDF intake with SHA-256 deduplication
+- Asynchronous document processing with review/failure states and retry
+- Stuck-document recovery after processing timeouts
 - Docker Compose for local infrastructure
 
 ## Target Architecture
@@ -90,7 +93,7 @@ Compile without running tests:
 - [x] Phase 0: remove published credentials and hardcoded login
 - [x] Phase 1: professional foundations, README and CI
 - [x] Phase 2: users, companies, roles and tenant isolation
-- [ ] Phase 3: reliable document intake and async processing
+- [x] Phase 3: reliable document intake and async processing
 - [ ] Phase 4: Swiss validation rules and extraction regression tests
 - [ ] Phase 5: human review queue and export
 - [ ] Phase 6: Angular dashboard

@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface InvoiceDocumentRepository extends JpaRepository<InvoiceDocument, Long> {
@@ -18,4 +20,6 @@ public interface InvoiceDocumentRepository extends JpaRepository<InvoiceDocument
 
     Page<InvoiceDocument> findAllByCompanyIdAndStatusOrderByCreatedAtDesc(
             Long companyId, DocumentStatus status, Pageable pageable);
+
+    List<InvoiceDocument> findAllByStatusAndUpdatedAtBefore(DocumentStatus status, Instant cutoff);
 }
