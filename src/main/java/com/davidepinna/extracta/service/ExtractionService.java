@@ -7,7 +7,7 @@ import com.davidepinna.extracta.repository.InvoiceRepository;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.ai.ollama.api.OllamaOptions;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,10 +44,10 @@ public class ExtractionService {
                 {format}
                 """;
 
-        OllamaOptions options = OllamaOptions.create()
-                .withModel("llama3")
-                .withTemperature(0.0f)
-                .withNumPredict(2048);
+        OllamaChatOptions options = OllamaChatOptions.builder()
+                .temperature(0.0)
+                .numPredict(2048)
+                .build();
 
         String renderText = new org.springframework.ai.chat.prompt.PromptTemplate(contextPrompt)
                 .render(java.util.Map.of(
@@ -58,7 +58,7 @@ public class ExtractionService {
         Prompt prompt = new Prompt(renderText, options);
 
         var chatResponse = chatModel.call(prompt);
-        String rawJson = chatResponse.getResult().getOutput().getContent();
+        String rawJson = chatResponse.getResult().getOutput().getText();
 
         InvoiceResponseRecord record = outputConverter.convert(rawJson);
 
@@ -118,7 +118,7 @@ public class ExtractionService {
     /**
      * Recupera todas las facturas procesadas del histórico.
      */
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public java.util.List<com.davidepinna.extracta.dto.InvoiceListResponse> getAllInvoices() {
         return invoiceRepository.findAll().stream()
                 .map(invoice -> new com.davidepinna.extracta.dto.InvoiceListResponse(
