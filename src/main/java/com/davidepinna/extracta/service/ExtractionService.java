@@ -97,6 +97,11 @@ public class ExtractionService {
             invoice.setTaxAmount(record.tax());
             invoice.setTotalAmount(record.total());
             invoice.setCurrency(record.currency());
+            invoice.setDueDate(parseDate(record.dueDate()));
+            invoice.setPaymentIban(normalizeIban(record.paymentIban()));
+            invoice.setQrIban(normalizeIban(record.qrIban()));
+            invoice.setPaymentReference(normalizeReference(record.paymentReference()));
+            invoice.setReferenceType(record.referenceType() == null ? null : record.referenceType().trim().toUpperCase());
 
             if (record.lines() != null) {
                 for (var lineRecord : record.lines()) {
@@ -114,6 +119,25 @@ public class ExtractionService {
         }
 
         return new ExtractedInvoice(record, savedInvoice);
+    }
+
+    private java.time.LocalDate parseDate(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.parse(value.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String normalizeIban(String value) {
+        return value == null || value.isBlank() ? null : value.replaceAll("\\s+", "").toUpperCase();
+    }
+
+    private String normalizeReference(String value) {
+        return value == null || value.isBlank() ? null : value.replaceAll("\\s+", "").toUpperCase();
     }
 
     private String convertFileToText(MultipartFile file) {

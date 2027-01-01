@@ -1,6 +1,7 @@
 package com.davidepinna.extracta.service;
 
 import com.davidepinna.extracta.dto.DocumentResponse;
+import com.davidepinna.extracta.dto.ValidationResponse;
 import com.davidepinna.extracta.exception.ResourceNotFoundException;
 import com.davidepinna.extracta.model.DocumentStatus;
 import com.davidepinna.extracta.model.InvoiceDocument;
@@ -8,6 +9,7 @@ import com.davidepinna.extracta.model.InvoiceDocumentContent;
 import com.davidepinna.extracta.repository.CompanyRepository;
 import com.davidepinna.extracta.repository.InvoiceDocumentContentRepository;
 import com.davidepinna.extracta.repository.InvoiceDocumentRepository;
+import com.davidepinna.extracta.repository.InvoiceValidationIssueRepository;
 import com.davidepinna.extracta.repository.UserAccountRepository;
 import com.davidepinna.extracta.security.AuthenticatedUser;
 import com.davidepinna.extracta.security.CurrentUser;
@@ -35,6 +37,7 @@ public class DocumentService {
     private final UserAccountRepository userAccountRepository;
     private final CurrentUser currentUser;
     private final AuditService auditService;
+    private final InvoiceValidationIssueRepository validationIssueRepository;
     private final long maxSizeBytes;
 
     public DocumentService(InvoiceDocumentRepository documentRepository,
@@ -43,6 +46,7 @@ public class DocumentService {
                            UserAccountRepository userAccountRepository,
                            CurrentUser currentUser,
                            AuditService auditService,
+                           InvoiceValidationIssueRepository validationIssueRepository,
                            @Value("${extracta.documents.max-size-bytes:10485760}") long maxSizeBytes) {
         this.documentRepository = documentRepository;
         this.contentRepository = contentRepository;
@@ -50,6 +54,7 @@ public class DocumentService {
         this.userAccountRepository = userAccountRepository;
         this.currentUser = currentUser;
         this.auditService = auditService;
+        this.validationIssueRepository = validationIssueRepository;
         this.maxSizeBytes = maxSizeBytes;
     }
 
@@ -105,6 +110,16 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public DocumentResponse get(Long id) {
         return DocumentResponse.from(requireDocument(id), false);
+    }
+
+    @Transactional(readOnly = true)
+    public ValidationResponse validation(Long id) {
+        InvoiceDocument document = requireDocument(id);
+        if (document.getInvoice() == null) {
+            throw new IllegalArgumentException("Document has no extracted invoice yet");
+        }
+        return ValidationResponse.from(document.getId(), document.getInvoice(),
+                validationIssueRepository.findAllByInvoiceIdOrderByIdAsc(document.getInvoice().getId()));
     }
 
     @Transactional

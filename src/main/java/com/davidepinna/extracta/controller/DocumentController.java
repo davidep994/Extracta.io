@@ -1,6 +1,7 @@
 package com.davidepinna.extracta.controller;
 
 import com.davidepinna.extracta.dto.DocumentResponse;
+import com.davidepinna.extracta.dto.ValidationResponse;
 import com.davidepinna.extracta.model.DocumentStatus;
 import com.davidepinna.extracta.service.DocumentProcessingService;
 import com.davidepinna.extracta.service.DocumentService;
@@ -49,6 +50,11 @@ public class DocumentController {
     @GetMapping("/{id}")
     public DocumentResponse get(@PathVariable Long id) {
         return documentService.get(id);
+    }
+
+    @GetMapping("/{id}/validation")
+    public ValidationResponse validation(@PathVariable Long id) {
+        return documentService.validation(id);
     }
 
     @PostMapping("/{id}/process")

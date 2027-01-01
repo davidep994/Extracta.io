@@ -9,10 +9,15 @@ public record InvoiceResponseRecord(
         String client,
         String clientId,
         String date,
+        String dueDate,
         String invNum,
         List<InvoiceLineRecord> lines,
         BigDecimal base,
         BigDecimal tax,
         BigDecimal total,
-        String currency
+        String currency,
+        String paymentIban,
+        String qrIban,
+        String paymentReference,
+        String referenceType
 ) {}

@@ -19,6 +19,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,6 +55,26 @@ public class Invoice {
     private BigDecimal totalAmount;
 
     private String currency;
+    private LocalDate dueDate;
+
+    @Column(length = 34)
+    private String paymentIban;
+
+    @Column(length = 34)
+    private String qrIban;
+
+    @Column(length = 35)
+    private String paymentReference;
+
+    @Column(length = 10)
+    private String referenceType;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(length = 20)
+    private ValidationStatus validationStatus;
+
+    private Integer validationScore;
+    private Instant validatedAt;
 
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InvoiceLine> lines = new ArrayList<>();

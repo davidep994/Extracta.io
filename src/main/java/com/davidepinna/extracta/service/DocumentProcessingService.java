@@ -22,17 +22,20 @@ public class DocumentProcessingService {
     private final InvoiceRepository invoiceRepository;
     private final ExtractionService extractionService;
     private final AuditService auditService;
+    private final SwissInvoiceValidator validator;
 
     public DocumentProcessingService(InvoiceDocumentRepository documentRepository,
                                      InvoiceDocumentContentRepository contentRepository,
                                      InvoiceRepository invoiceRepository,
                                      ExtractionService extractionService,
-                                     AuditService auditService) {
+                                     AuditService auditService,
+                                     SwissInvoiceValidator validator) {
         this.documentRepository = documentRepository;
         this.contentRepository = contentRepository;
         this.invoiceRepository = invoiceRepository;
         this.extractionService = extractionService;
         this.auditService = auditService;
+        this.validator = validator;
     }
 
     @Async("taskExecutor")
@@ -66,6 +69,7 @@ public class DocumentProcessingService {
             if (extracted.invoice() == null) {
                 throw new IllegalStateException("The AI model returned no structured invoice data");
             }
+            var validation = validator.validate(extracted.invoice());
             document.setInvoice(extracted.invoice());
             document.setStatus(DocumentStatus.NEEDS_REVIEW);
             document.setErrorMessage(null);
@@ -75,7 +79,8 @@ public class DocumentProcessingService {
             }
             auditService.record(document.getCompany(), document.getUploadedBy(),
                     "DOCUMENT_PROCESSED", "DOCUMENT", document.getId(),
-                    "Invoice " + extracted.invoice().getId() + " needs review");
+                    "Invoice " + extracted.invoice().getId() + " needs review; validation "
+                            + validation.status() + " score " + validation.score());
         } catch (Exception e) {
             document.setStatus(DocumentStatus.FAILED);
             document.setErrorMessage(readableError(e));
