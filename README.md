@@ -1,0 +1,100 @@
+# Extracta — Swiss Invoice AI Intake
+
+Extracta receives invoice PDFs, extracts structured data with a local AI model, validates the result with deterministic Swiss business rules and prepares it for human review before export to accounting workflows such as RechnungPilot.
+
+**AI extracts. Rules validate. Humans approve.**
+
+> Status: active portfolio upgrade. The original extraction prototype is being rebuilt into a tenant-isolated, test-covered product with Swiss MWST and IBAN validation, a review queue and an Angular dashboard.
+
+## Current Capabilities
+
+- PDF invoice upload and text extraction with PDFBox
+- Structured invoice extraction through Spring AI and Ollama
+- Asynchronous extraction tasks
+- PostgreSQL persistence for invoices and invoice lines
+- JWT-protected API
+- Docker Compose for local infrastructure
+
+## Target Architecture
+
+```text
+Invoice PDF
+    |
+    v
+Document intake -> SHA-256 deduplication -> async extraction task
+    |
+    v
+Spring AI / Ollama structured extraction
+    |
+    v
+Deterministic validation
+  - line totals and invoice total
+  - Swiss MWST rates
+  - IBAN / QR-IBAN check digits
+  - QRR / SCOR references
+  - dates and currency
+    |
+    v
+Human review queue -> correction -> approval
+    |
+    v
+JSON / CSV export -> RechnungPilot
+```
+
+## Tech Stack
+
+- Java 21
+- Spring Boot
+- Spring AI with Ollama
+- Spring Security and JWT
+- Spring Data JPA and PostgreSQL
+- Apache PDFBox
+- Docker Compose
+- Angular dashboard planned
+
+## Local Development
+
+Prerequisites:
+
+- Java 21
+- Docker Desktop
+- Ollama with a chat model available locally
+
+Copy `.env.example` to `.env` and set local values. Never commit real credentials or real customer invoices.
+
+Start the database:
+
+```powershell
+docker compose up -d
+```
+
+Run the application:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Compile without running tests:
+
+```powershell
+.\mvnw.cmd -DskipTests compile
+```
+
+## Roadmap
+
+- [x] Phase 0: remove published credentials and hardcoded login
+- [ ] Phase 1: professional foundations, README and CI
+- [ ] Phase 2: users, companies, roles and tenant isolation
+- [ ] Phase 3: reliable document intake and async processing
+- [ ] Phase 4: Swiss validation rules and extraction regression tests
+- [ ] Phase 5: human review queue and export
+- [ ] Phase 6: Angular dashboard
+- [ ] Phase 7: deployment and portfolio release
+
+## Privacy
+
+Demo and test data must be synthetic. The AI proposes extracted values; deterministic rules validate them and a person approves the invoice before export.
+
+## Author
+
+Davide Pinna — Java and Spring Boot developer in Zürich.
