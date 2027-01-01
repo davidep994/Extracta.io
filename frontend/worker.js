@@ -1,4 +1,4 @@
-const API_ORIGIN = "https://extracta-api.onrender.com";
+const API_ORIGIN = "https://extracta-io.onrender.com";
 
 export default {
   async fetch(request, env) {

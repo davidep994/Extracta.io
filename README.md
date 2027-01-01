@@ -95,6 +95,12 @@ npm start
 
 Open `http://localhost:4200`. The dashboard talks to the backend on `http://localhost:8081` during local development.
 
+## Live demo
+
+**https://extracta.davidepinna.dev**
+
+Demo login is pre-filled. The public demo uses a deterministic demo extractor and synthetic data because the hosted backend does not run a local Ollama model. The complete local setup uses Spring AI with Ollama.
+
 ## Roadmap
 
 - [x] Phase 0: remove published credentials and hardcoded login
@@ -104,7 +110,7 @@ Open `http://localhost:4200`. The dashboard talks to the backend on `http://loca
 - [ ] Phase 4: Swiss validation rules and extraction regression tests
 - [ ] Phase 5: human review queue and export
 - [x] Phase 6: Angular dashboard
-- [ ] Phase 7: deployment and portfolio release
+- [x] Phase 7: deployment and portfolio release
 
 ## Privacy
 
