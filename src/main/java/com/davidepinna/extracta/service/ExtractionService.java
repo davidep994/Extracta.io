@@ -34,22 +34,34 @@ public class ExtractionService {
         this.outputConverter = new BeanOutputConverter<>(InvoiceResponseRecord.class);
     }
 
-    @Transactional // Asegura que se guarde todo el bloque de forma consistente
+    @Transactional
     public InvoiceResponseRecord extractInvoiceData(MultipartFile file) {
-        String extractedText = convertFileToText(file);
+        return extractFromText(convertFileToText(file),
+                companyRepository.getReferenceById(currentUser.companyId()));
+    }
+
+    @Transactional
+    public InvoiceResponseRecord extractFromText(String extractedText,
+                                                 com.davidepinna.extracta.model.Company company) {
+        return extractInvoiceFromText(extractedText, company).record();
+    }
+
+    @Transactional
+    public ExtractedInvoice extractInvoiceFromText(String extractedText,
+                                                   com.davidepinna.extracta.model.Company company) {
 
         String contextPrompt = """
-                Eres un sistema experto en análisis de facturas.
-                Extrae la información del texto provisto usando estrictamente las claves del formato JSON requerido.
-                
-                Texto de la factura:
+                You are an expert invoice extraction system for Swiss companies.
+                Extract the information from the invoice text using exactly the JSON keys required by the format.
+                Preserve amounts as numbers with two decimals. Do not invent missing values; use null when unknown.
+
+                Invoice text:
                 ------------------------------------------
                 {textContent}
                 ------------------------------------------
-                
-                Sé extremadamente conciso. No agregues espacios innecesarios ni saltos de línea extensos.
-                Asegúrate de rellenar los campos numéricos (base, tax, total) y la lista 'lines' con sus objetos.
-                
+
+                Be extremely concise. Fill the numeric fields (base, tax, total) and the lines list.
+
                 {format}
                 """;
 
@@ -71,10 +83,10 @@ public class ExtractionService {
 
         InvoiceResponseRecord record = outputConverter.convert(rawJson);
 
-        // --- MAPEO Y PERSISTENCIA ---
+        Invoice savedInvoice = null;
         if (record != null) {
             Invoice invoice = new Invoice();
-            invoice.setCompany(companyRepository.getReferenceById(currentUser.companyId()));
+            invoice.setCompany(company);
             invoice.setIssuer(record.issuer());
             invoice.setIssuerId(record.issuerId());
             invoice.setClient(record.client());
@@ -98,11 +110,10 @@ public class ExtractionService {
                 }
             }
 
-            // Guardar en la base de datos H2
-            invoiceRepository.save(invoice);
+            savedInvoice = invoiceRepository.save(invoice);
         }
 
-        return record;
+        return new ExtractedInvoice(record, savedInvoice);
     }
 
     private String convertFileToText(MultipartFile file) {
@@ -114,15 +125,15 @@ public class ExtractionService {
                     org.apache.pdfbox.text.PDFTextStripper stripper = new org.apache.pdfbox.text.PDFTextStripper();
                     String pdfText = stripper.getText(document);
                     if (pdfText == null || pdfText.trim().isEmpty()) {
-                        throw new RuntimeException("El PDF parece estar vacío o es una imagen.");
+                        throw new IllegalArgumentException("The PDF contains no extractable text; scanned PDFs are not supported yet");
                     }
                     return pdfText;
                 }
             } catch (java.io.IOException e) {
-                throw new RuntimeException("Error al leer PDF: " + e.getMessage(), e);
+                throw new IllegalArgumentException("Could not read the PDF", e);
             }
         }
-        throw new IllegalArgumentException("Solo se soportan archivos PDF nativos.");
+        throw new IllegalArgumentException("Only native PDF files are supported");
     }
 
     /**
@@ -142,4 +153,6 @@ public class ExtractionService {
                 ))
                 .collect(java.util.stream.Collectors.toList());
     }
+
+    public record ExtractedInvoice(InvoiceResponseRecord record, Invoice invoice) {}
 }

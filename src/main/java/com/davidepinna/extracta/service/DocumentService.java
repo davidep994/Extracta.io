@@ -107,6 +107,21 @@ public class DocumentService {
         return DocumentResponse.from(requireDocument(id), false);
     }
 
+    @Transactional
+    public DocumentResponse requestProcessing(Long id) {
+        InvoiceDocument document = requireDocument(id);
+        if (document.getStatus() == DocumentStatus.PROCESSING) {
+            throw new IllegalArgumentException("Document is already processing");
+        }
+        if (document.getStatus() == DocumentStatus.APPROVED || document.getStatus() == DocumentStatus.REJECTED) {
+            throw new IllegalArgumentException("Approved or rejected documents cannot be reprocessed");
+        }
+        document.setStatus(DocumentStatus.UPLOADED);
+        document.setErrorMessage(null);
+        documentRepository.save(document);
+        return DocumentResponse.from(document, false);
+    }
+
     @Transactional(readOnly = true)
     public InvoiceDocument requireDocument(Long id) {
         return documentRepository.findByIdAndCompanyId(id, currentUser.companyId())
