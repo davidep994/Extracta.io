@@ -1,10 +1,16 @@
 package com.davidepinna.extracta.service;
 
 import com.davidepinna.extracta.dto.TaskRequestDTO;
+import com.davidepinna.extracta.exception.ResourceNotFoundException;
 import com.davidepinna.extracta.model.ExtractionTask;
+import com.davidepinna.extracta.repository.CompanyRepository;
 import com.davidepinna.extracta.repository.ExtractionTaskRepository;
+import com.davidepinna.extracta.security.CurrentUser;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,73 +21,67 @@ import java.util.regex.Pattern;
 public class ExtractionTaskService {
 
     private final ExtractionTaskRepository repository;
+    private final CompanyRepository companyRepository;
+    private final CurrentUser currentUser;
 
-    public ExtractionTaskService(ExtractionTaskRepository repository) {
+    public ExtractionTaskService(ExtractionTaskRepository repository,
+                                 CompanyRepository companyRepository,
+                                 CurrentUser currentUser) {
         this.repository = repository;
+        this.companyRepository = companyRepository;
+        this.currentUser = currentUser;
     }
 
-    // 1. Fase síncrona: Guarda la tarea rápido y devuelve el control al controlador
+    @Transactional
     public ExtractionTask createTask(TaskRequestDTO dto) {
         ExtractionTask task = new ExtractionTask();
+        task.setCompany(companyRepository.getReferenceById(currentUser.companyId()));
         task.setName(dto.getName());
+        task.setDescription(dto.getDescription());
         task.setRawContent(dto.getRawContent());
         task.setType(dto.getType());
-        task.setStatus("PROCESSING"); // Nace procesándose
-
+        task.setStatus("PROCESSING");
         ExtractionTask savedTask = repository.save(task);
-
-        // Disparamos el análisis en segundo plano pasando la entidad persistida (con su ID)
-        this.executeRegexAnalysis(savedTask, dto.getRawContent(), dto.getType().getRegex());
-
+        executeRegexAnalysis(savedTask.getId(), dto.getRawContent(), dto.getType().getRegex());
         return savedTask;
     }
 
-    // 2. Fase asíncrona: Se ejecuta en un hilo separado del pool de Spring
     @Async
-    public void executeRegexAnalysis(ExtractionTask task, String rawContent, String regex) {
-        try {
-            // Simulamos una pequeña carga/retardo opcional para ver el estado intermedio si quisieras
-            // Thread.sleep(2000);
-
-            List<String> coincidencias = new ArrayList<>();
-            Pattern pattern = Pattern.compile(regex);
-            Matcher matcher = pattern.matcher(rawContent);
-
-            while (matcher.find()) {
-                coincidencias.add(matcher.group());
+    @Transactional
+    public void executeRegexAnalysis(Long taskId, String rawContent, String regex) {
+        repository.findById(taskId).ifPresent(task -> {
+            try {
+                List<String> matches = new ArrayList<>();
+                Matcher matcher = Pattern.compile(regex).matcher(rawContent);
+                while (matcher.find()) {
+                    matches.add(matcher.group());
+                }
+                task.setExtractedData(matches.isEmpty()
+                        ? "No matches found for extraction type: " + task.getType()
+                        : String.join(", ", matches));
+                task.setStatus("COMPLETED");
+            } catch (Exception e) {
+                task.setStatus("FAILED");
+                task.setExtractedData("Internal processing error: " + e.getMessage());
             }
-
-            if (coincidencias.isEmpty()) {
-                task.setExtractedData("No se encontraron resultados para la extracción de tipo: " + task.getType());
-            } else {
-                task.setExtractedData(String.join(", ", coincidencias));
-            }
-
-            task.setStatus("COMPLETED");
-
-        } catch (Exception e) {
-            task.setStatus("FAILED");
-            task.setExtractedData("Error interno durante el procesamiento: " + e.getMessage());
-        }
-
-        // Guardamos los cambios definitivos en la base de datos
-        repository.save(task);
+            repository.save(task);
+        });
     }
 
-    // Métodos del CRUD existentes...
-    public org.springframework.data.domain.Page<ExtractionTask> getAllTasks(org.springframework.data.domain.Pageable pageable) {
-        return repository.findAll(pageable);
+    @Transactional(readOnly = true)
+    public Page<ExtractionTask> getAllTasks(Pageable pageable) {
+        return repository.findAllByCompanyId(currentUser.companyId(), pageable);
     }
 
+    @Transactional(readOnly = true)
     public ExtractionTask getTaskById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new com.davidepinna.extracta.exception.ResourceNotFoundException(id));
+        return repository.findByIdAndCompanyId(id, currentUser.companyId())
+                .orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
+    @Transactional
     public void deleteTask(Long id) {
-        if (!repository.existsById(id)) {
-            throw new com.davidepinna.extracta.exception.ResourceNotFoundException(id);
-        }
-        repository.deleteById(id);
+        ExtractionTask task = getTaskById(id);
+        repository.delete(task);
     }
 }

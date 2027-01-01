@@ -3,7 +3,9 @@ package com.davidepinna.extracta.service;
 import com.davidepinna.extracta.dto.InvoiceResponseRecord;
 import com.davidepinna.extracta.model.Invoice;
 import com.davidepinna.extracta.model.InvoiceLine;
+import com.davidepinna.extracta.repository.CompanyRepository;
 import com.davidepinna.extracta.repository.InvoiceRepository;
+import com.davidepinna.extracta.security.CurrentUser;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.converter.BeanOutputConverter;
@@ -16,12 +18,19 @@ import org.springframework.web.multipart.MultipartFile;
 public class ExtractionService {
 
     private final ChatModel chatModel;
-    private final InvoiceRepository invoiceRepository; // <-- INYECTADO
+    private final InvoiceRepository invoiceRepository;
+    private final CompanyRepository companyRepository;
+    private final CurrentUser currentUser;
     private final BeanOutputConverter<InvoiceResponseRecord> outputConverter;
 
-    public ExtractionService(ChatModel chatModel, InvoiceRepository invoiceRepository) {
+    public ExtractionService(ChatModel chatModel,
+                             InvoiceRepository invoiceRepository,
+                             CompanyRepository companyRepository,
+                             CurrentUser currentUser) {
         this.chatModel = chatModel;
         this.invoiceRepository = invoiceRepository;
+        this.companyRepository = companyRepository;
+        this.currentUser = currentUser;
         this.outputConverter = new BeanOutputConverter<>(InvoiceResponseRecord.class);
     }
 
@@ -65,6 +74,7 @@ public class ExtractionService {
         // --- MAPEO Y PERSISTENCIA ---
         if (record != null) {
             Invoice invoice = new Invoice();
+            invoice.setCompany(companyRepository.getReferenceById(currentUser.companyId()));
             invoice.setIssuer(record.issuer());
             invoice.setIssuerId(record.issuerId());
             invoice.setClient(record.client());
@@ -120,7 +130,7 @@ public class ExtractionService {
      */
     @Transactional(readOnly = true)
     public java.util.List<com.davidepinna.extracta.dto.InvoiceListResponse> getAllInvoices() {
-        return invoiceRepository.findAll().stream()
+        return invoiceRepository.findAllByCompanyIdOrderByCreatedAtDesc(currentUser.companyId()).stream()
                 .map(invoice -> new com.davidepinna.extracta.dto.InvoiceListResponse(
                         invoice.getId(),
                         invoice.getIssuer(),

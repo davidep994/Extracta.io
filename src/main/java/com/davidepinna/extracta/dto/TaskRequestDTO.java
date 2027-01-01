@@ -1,23 +1,26 @@
 package com.davidepinna.extracta.dto;
 
+import com.davidepinna.extracta.model.ExtractionType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
-import com.davidepinna.extracta.model.ExtractionType;
 
 @Getter
 @Setter
 public class TaskRequestDTO {
 
-    @NotBlank(message = "El nombre de la tarea no puede estar vacío.")
-    @Size(max = 100, message = "El nombre no puede superar los 100 caracteres.")
+    @NotBlank(message = "Task name is required")
+    @Size(max = 100, message = "Task name must not exceed 100 characters")
     private String name;
 
-    @NotBlank(message = "El contenido a extraer no puede estar vacío.")
+    @Size(max = 500, message = "Description must not exceed 500 characters")
+    private String description;
+
+    @NotBlank(message = "Raw content is required")
     private String rawContent;
 
-    @NotNull(message = "Debes especificar un tipo de extracción válido (EMAIL, URL, PHONE).")
+    @NotNull(message = "Extraction type is required")
     private ExtractionType type;
 }
