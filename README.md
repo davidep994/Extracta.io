@@ -91,8 +91,8 @@ Compile without running tests:
 - [x] Phase 1: professional foundations, README and CI
 - [x] Phase 2: users, companies, roles and tenant isolation
 - [ ] Phase 3: reliable document intake and async processing
-- [x] Phase 4: Swiss validation rules and extraction regression tests
-- [ ] Phase 5: human review queue and export
+- [ ] Phase 4: Swiss validation rules and extraction regression tests
+- [x] Phase 5: human review queue and export
 - [ ] Phase 6: Angular dashboard
 - [ ] Phase 7: deployment and portfolio release
 
