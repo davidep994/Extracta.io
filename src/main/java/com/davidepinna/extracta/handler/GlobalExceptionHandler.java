@@ -2,6 +2,7 @@ package com.davidepinna.extracta.handler;
 
 import com.davidepinna.extracta.dto.ValidationErrorResponse;
 import com.davidepinna.extracta.exception.ConflictException;
+import com.davidepinna.extracta.exception.ForbiddenException;
 import com.davidepinna.extracta.exception.ResourceNotFoundException;
 import com.davidepinna.extracta.exception.UnauthorizedException;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<Map<String, Object>> handleConflict(ConflictException ex) {
         return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenException ex) {
+        return error(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedException.class)

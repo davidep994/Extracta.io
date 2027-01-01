@@ -14,7 +14,10 @@ Extracta receives invoice PDFs, extracts structured data with a local AI model, 
 - Structured invoice extraction through Spring AI and Ollama
 - Asynchronous extraction tasks
 - PostgreSQL persistence for invoices and invoice lines
-- JWT-protected API
+- Company registration, BCrypt login and JWT with company and role claims
+- Tenant-isolated invoices and extraction tasks
+- Owner/reviewer member management and audit log
+- Flyway-managed PostgreSQL schema
 - Docker Compose for local infrastructure
 
 ## Target Architecture
@@ -86,7 +89,7 @@ Compile without running tests:
 
 - [x] Phase 0: remove published credentials and hardcoded login
 - [x] Phase 1: professional foundations, README and CI
-- [ ] Phase 2: users, companies, roles and tenant isolation
+- [x] Phase 2: users, companies, roles and tenant isolation
 - [ ] Phase 3: reliable document intake and async processing
 - [ ] Phase 4: Swiss validation rules and extraction regression tests
 - [ ] Phase 5: human review queue and export
