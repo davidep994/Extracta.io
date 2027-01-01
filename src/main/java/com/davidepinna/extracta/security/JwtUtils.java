@@ -3,6 +3,8 @@ package com.davidepinna.extracta.security;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.davidepinna.extracta.model.UserAccount;
+import com.davidepinna.extracta.model.UserRole;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,23 +29,30 @@ public class JwtUtils {
         this.expirationHours = expirationHours;
     }
 
-    public String generateToken(String username) {
+    public String generateToken(UserAccount user) {
         Instant now = Instant.now();
         return JWT.create()
-                .withSubject(username)
+                .withSubject(user.getEmail())
                 .withIssuer(ISSUER)
+                .withClaim("userId", user.getId())
+                .withClaim("companyId", user.getCompany().getId())
+                .withClaim("role", user.getRole().name())
                 .withIssuedAt(now)
                 .withExpiresAt(now.plus(expirationHours, ChronoUnit.HOURS))
                 .sign(algorithm);
     }
 
-    public String validateTokenAndGetUsername(String token) {
+    public AuthenticatedUser validateToken(String token) {
         try {
             DecodedJWT jwt = JWT.require(algorithm)
                     .withIssuer(ISSUER)
                     .build()
                     .verify(token);
-            return jwt.getSubject();
+            return new AuthenticatedUser(
+                    jwt.getClaim("userId").asLong(),
+                    jwt.getClaim("companyId").asLong(),
+                    jwt.getSubject(),
+                    UserRole.valueOf(jwt.getClaim("role").asString()));
         } catch (Exception e) {
             return null;
         }
