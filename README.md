@@ -4,6 +4,8 @@ Extracta receives invoice PDFs, extracts structured data with a local AI model, 
 
 **AI extracts. Rules validate. Humans approve.**
 
+![CI](https://github.com/davidep994/Extracta.io/actions/workflows/ci.yml/badge.svg)
+
 > Status: active portfolio upgrade. The original extraction prototype is being rebuilt into a tenant-isolated, test-covered product with Swiss MWST and IBAN validation, a review queue and an Angular dashboard.
 
 ## Current Capabilities
@@ -83,7 +85,7 @@ Compile without running tests:
 ## Roadmap
 
 - [x] Phase 0: remove published credentials and hardcoded login
-- [ ] Phase 1: professional foundations, README and CI
+- [x] Phase 1: professional foundations, README and CI
 - [ ] Phase 2: users, companies, roles and tenant isolation
 - [ ] Phase 3: reliable document intake and async processing
 - [ ] Phase 4: Swiss validation rules and extraction regression tests
