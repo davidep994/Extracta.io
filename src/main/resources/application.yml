@@ -38,6 +38,9 @@ spring:
       thread-name-prefix: "extracta-async-"
 
 extracta:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiration-hours: ${JWT_EXPIRATION_HOURS:24}
   demo:
     username: ${EXTRACTA_DEMO_USERNAME:}
     password: ${EXTRACTA_DEMO_PASSWORD:}
