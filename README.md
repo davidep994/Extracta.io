@@ -95,6 +95,16 @@ npm start
 
 Open `http://localhost:4200`. The dashboard talks to the backend on `http://localhost:8081` during local development.
 
+## Screenshots
+
+### Dashboard
+
+![Extracta dashboard](docs/screenshots/dashboard.png)
+
+### Human review
+
+![Extracta human review](docs/screenshots/review.png)
+
 ## Live demo
 
 **https://extracta.davidepinna.dev**
